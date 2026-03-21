@@ -1,3 +1,11 @@
+*.swp
+src/BUILD
+*lock-waf_linux2_build
+.waf*
+third_party/libproperty/src/BUILD/
+third_party/libproperty/t/build/
+third_party/o2logger/src/BUILD/
+
 # Compiled Object files
 *.slo
 *.lo
