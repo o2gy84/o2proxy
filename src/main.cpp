@@ -6,7 +6,7 @@
 #include "config.hpp"
 
 
-std::string g_Version = "0.1.3";
+std::string g_Version = "0.1.4";
 
 std::string default_path()
 {
@@ -25,7 +25,12 @@ void init_config(const std::string &path, Config *conf)
 {
     conf->add("port", "port to listen to", 7788);
     conf->add("engine", "input/output engine: select, poll or epoll", "epoll");
+
+    // local_address добавлен просто для отладки. это любой адрес, который o2proxy будет считать "локальным",
+    // а значит отвечать на запросы на этот адрес строчкой "o2proxy ready"
+    // TODO: это можно выпилить.. по идее на любой get / можно так отвечать, ну или добавить ендпойнт типа /version
     conf->add("local_address", "local address", "");
+    conf->add("bind_host", "interface for binding to", "0.0.0.0");
 
     std::string real_path = path;
     if (path.empty())

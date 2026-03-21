@@ -1,5 +1,4 @@
-#ifndef _ENGINE_HPP
-#define _ENGINE_HPP
+#pragma once
 
 #include <vector>
 #include <functional>
@@ -51,7 +50,7 @@ protected:
     int listener() const { return m_Listener; }
 
 private:
-    int listenSocket(uint32_t port, uint32_t listen_queue_size);
+    int listenSocket(uint32_t port, const std::string &host, uint32_t listen_queue_size);
 
 private:
     int m_Listener;
@@ -59,5 +58,3 @@ private:
     std::vector<uint32_t> m_LocalIPs;
 };
 
-
-#endif  // _ENGINE_HPP

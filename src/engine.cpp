@@ -1,6 +1,7 @@
 #include <stdint.h>     // uint32_t
 #include <sys/socket.h> // socket()
 #include <netinet/in.h> // htons(), INADDR_ANY
+//#include <arpa/inet.h>  // inet_addr()
 #include <string.h>     // memset()
 #include <unistd.h>     // close()
 #include <errno.h>
@@ -42,8 +43,10 @@ namespace
         }
 
         char** pAddr = hp->h_addr_list;
+        int i = 0;
         while (*pAddr)
         {
+            i++;
             unsigned char *ipf = reinterpret_cast<unsigned char*>(*pAddr);
             uint32_t cur_interface_ip = 0;
             uint8_t *local_ip_ptr = reinterpret_cast<uint8_t*>(&cur_interface_ip);
@@ -52,12 +55,11 @@ namespace
             local_ip_ptr[2] = ipf[2];
             local_ip_ptr[3] = ipf[3];
 
-            logi("localhost resolved: {0}, as_uint: {1}", utils::int2ipv4(cur_interface_ip), cur_interface_ip);
+            logi("[resolve cycle: {0}] host={1} resolved: {2} [requests with this Host will get o2proxy version]", i, host, utils::int2ipv4(cur_interface_ip));
 
             ++pAddr;
             ips.push_back(cur_interface_ip);
         }
-
     }
 }
 
@@ -68,7 +70,8 @@ Engine::Engine(int port)
     insert_resolved_ips("localhost", m_LocalIPs);
     insert_resolved_ips(Config::impl()->get<std::string>("local_address"), m_LocalIPs);
 
-    m_Listener = listenSocket(port, kListenQueueSize);
+    std::string bind_host = Config::impl()->get<std::string>("bind_host");
+    m_Listener = listenSocket(port, bind_host, kListenQueueSize);
     if (m_Listener <= 0)
     {
         std::string what = std::string("error listen socket [port: ") + std::to_string(port);
@@ -81,7 +84,6 @@ Engine::~Engine()
 {
     close(m_Listener);
 }
-
 
 bool Engine::isMyHost(const std::string &host) const
 {
@@ -113,8 +115,7 @@ bool Engine::isMyHost(const std::string &host) const
     return false;
 }
 
-
-int Engine::listenSocket(uint32_t port, uint32_t listen_queue_size)
+int Engine::listenSocket(uint32_t port, const std::string &host, uint32_t listen_queue_size)
 {
     int sd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (sd <= 0)
@@ -128,14 +129,15 @@ int Engine::listenSocket(uint32_t port, uint32_t listen_queue_size)
     memset(&serv_addr, 0, sizeof(serv_addr));
 
     serv_addr.sin_family = AF_INET;
-    if (1)
+    if (host == "0.0.0.0")
     {
         serv_addr.sin_addr.s_addr = htonl(INADDR_ANY);
     }
     else
     {
-        // TODO: !!!
-        struct hostent *hp = gethostbyname("192.168.70.129");
+        // можно и так, тогда надо делать include <arpa/inet.h>
+        // serv_addr.sin_addr.s_addr = inet_addr(host.c_str());
+        struct hostent *hp = gethostbyname(host.c_str());
         serv_addr.sin_addr.s_addr = *((unsigned long *)hp->h_addr);
     }
     serv_addr.sin_port = htons(port);
@@ -150,7 +152,7 @@ int Engine::listenSocket(uint32_t port, uint32_t listen_queue_size)
         return -1;
     }
 
-    logi("listen to: {0}, sd: {1}", port, sd);
+    logi("start listen to: {0}:{1}, sd: {2}", host, port, sd);
     return sd;
 }
 

@@ -249,6 +249,11 @@ void ProxyClient::onRead(const std::string &str)
             return;
         }
 
+        // TODO: если в конфиге local_address указан неверно, то тут можно бесконечно коннектится в самого себя
+        //       надо на старте собирать все адреса, на которых поднят сетевой интерфейс, и без конфига
+        //       определять такие ситуации самостоятельно.
+        //       Т.е. надо isMyHost заменить на isLocalIface.
+
         if (_req.headers()._method == "GET"
             || _req.headers()._method == "POST"
             || _req.headers()._method == "OPTIONS"
