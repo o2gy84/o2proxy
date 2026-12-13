@@ -184,6 +184,7 @@ void ProxyClient::onRead(const std::string &str)
         {
             host = _req.headers().header("Host");
             port = "80";
+            //port = "443";
         }
         else
         {
